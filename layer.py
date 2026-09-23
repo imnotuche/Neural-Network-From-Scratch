@@ -1,0 +1,16 @@
+import numpy as np
+np.random.seed(0)
+
+class layer_dense:
+    #inputs: number of inputs/previous neurons
+    #neurons: number of resulting neurons
+    def __init__(self, inputs, neurons):
+        #initialize a random matrix of weights of shape (inputs, neurons)
+        self.weights = np.random.randn(inputs, neurons)
+        #initialize random vector of biases of shape (1, neurons)
+        self.biases = np.zeros((1, neurons))
+
+    def forward(self, inputs):
+        self.output = np.dot(inputs, self.weights)
+
+
