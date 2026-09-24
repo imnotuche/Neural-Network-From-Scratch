@@ -3,7 +3,7 @@
 
 import numpy as np
 
-class softmax:
+class SoftMax:
 
     def forward(self, inputs):
         #subtract the largest number per matrix row (features) 
