@@ -5,4 +5,4 @@ import numpy as np
 class ReLU:
     
     def forward (self, inputs):
-        self.outputs = np.max(0, inputs)
+        self.output = np.max(0, inputs)
