@@ -1,3 +1,5 @@
+#this is the layer class
+
 import numpy as np
 
 class Layer_Dense:
