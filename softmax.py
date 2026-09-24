@@ -10,7 +10,7 @@ class softmax:
         #from each number in that  row making the highest number 0,
         #exponentiate them and keeep the outputs in the same 
         #dimensions as their inputs
-        exp_values = (inputs - np.max(input, axis=1, keepdims=True))
+        exp_values = np.exp(inputs - np.max(input, axis=1, keepdims=True))
         #normalise to (0, 1)
         probabilities = exp_values/np.sum(exp_values, axis=1, keepdims=True)
         self.output = probabilities
