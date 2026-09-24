@@ -1,6 +1,6 @@
 import numpy as np
 
-class layer_dense:
+class Layer_Dense:
     #inputs: number of inputs/previous neurons
     #neurons: number of resulting neurons
     def __init__(self, inputs, neurons):
