@@ -1,5 +1,4 @@
 import numpy as np
-np.random.seed(0)
 
 class layer_dense:
     #inputs: number of inputs/previous neurons
