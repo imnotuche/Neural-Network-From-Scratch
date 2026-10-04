@@ -28,5 +28,6 @@ class CategoricalCrossEntropyLoss:
         elif len(y_true.shape) == 2:
             correct_confidences = np.sum(y_pred_clipped*y_true, axis=1)
 
+        #calculate and return negative log
         negative_log_likelihood = -np.log(correct_confidences)
         return negative_log_likelihood
