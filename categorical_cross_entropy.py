@@ -12,6 +12,10 @@ class CategoricalCrossEntropyLoss:
         return data_loss
 
     def forward(self, y_pred, y_true):
+
+        self.inputs = y_pred
+        self.targets = y_true
+
         #y_pred are the predictions, y_true is the array 
         #specifying the index of the correct prediction
         samples = len(y_pred)
@@ -31,3 +35,19 @@ class CategoricalCrossEntropyLoss:
         #calculate and return negative log
         negative_log_likelihood = -np.log(correct_confidences)
         return negative_log_likelihood
+
+    def backward(self):
+        #array to hold the derivatives of the loss with respect to the inputs
+        self.derivatives = []
+
+        #iterate through number of samples
+        for i, j in enumerate(self.targets):
+            sample_derivative = [] #array to hold the derivatives for each sample
+
+            #iterate through the number of classes in each sample
+            for k in range(len(self.inputs[i])):
+                #calculate the derivative of the loss with respect to the inputs
+                derivative = -1 / (len(self.targets) * self.inputs[i][k]) if j == k else 0
+                sample_derivative.append(derivative)#append each derivative to the sample array
+
+            self.derivatives.append(sample_derivative)#append the sample array to the derivatives array
