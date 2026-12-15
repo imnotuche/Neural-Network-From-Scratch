@@ -41,13 +41,13 @@ class CategoricalCrossEntropyLoss:
         self.derivatives = []
 
         #iterate through number of samples
-        for i, j in enumerate(self.targets):
+        for index, target in enumerate(self.targets):
             sample_derivative = [] #array to hold the derivatives for each sample
 
             #iterate through the number of classes in each sample
-            for k in range(len(self.inputs[i])):
+            for k in range(len(self.inputs[index])):
                 #calculate the derivative of the loss with respect to the inputs
-                derivative = -1 / (len(self.targets) * self.inputs[i][k]) if j == k else 0
+                derivative = -1 / (len(self.targets) * self.inputs[index][k]) if target == k else 0
                 sample_derivative.append(derivative)#append each derivative to the sample array
 
             self.derivatives.append(sample_derivative)#append the sample array to the derivatives array
