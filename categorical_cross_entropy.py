@@ -37,7 +37,7 @@ class CategoricalCrossEntropyLoss:
         return negative_log_likelihood
 
     def backward(self):
-        #array to hold the derivatives of the loss with respect to the inputs
+        #array to hold the derivatives of the loss with respect to the softmax inputs
         self.derivatives = []
 
         #iterate through number of samples
