@@ -19,11 +19,8 @@ class SoftMax:
         #array to hold the derivatives of the loss with respect to the softmax inputs
         self.derivatives = []
 
-        #array to hold the jacobian matrix for each sample
-        jacobian_matrix = []
-
         #iterate through each sample in the softmax output
-        for sample in self.output:
+        for sample_index, sample in enumerate(self.output):
             jacobian = []#array to hold the jacobian matrix for each sample
 
             #iterate through each class in the sample
@@ -44,12 +41,9 @@ class SoftMax:
 
                 jacobian.append(row)
 
-            jacobian_matrix.append(jacobian)
+            self.derivatives.append(
+                #apply chain rule
+                np.dot(np.array(jacobian).T, derivatives[sample_index])
+            )
 
-        jacobian_matrix = np.array(jacobian_matrix)
-
-        #apply chain rule
-        self.derivatives = np.dot(jacobian_matrix.T, derivatives)
-                        
-
-            
+        self.derivatives = np.array(self.derivatives)            
