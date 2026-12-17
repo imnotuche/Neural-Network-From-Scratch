@@ -6,13 +6,22 @@ class Layer_Dense:
     #inputs: number of inputs/previous neurons
     #neurons: number of resulting neurons
     def __init__(self, inputs, neurons):
+
         #initialize a random matrix of weights of shape (inputs, neurons)
         self.weights = 0.1*np.random.randn(inputs, neurons)
         #initialize random vector of biases of shape (1, neurons)
         self.biases = np.zeros((1, neurons))
 
     def forward(self, inputs):
+        self.inputs = np.array(inputs)
         self.output = np.dot(inputs, self.weights) + self.biases
 
 
+    def backward(self, derivatives):
 
+        #calculate the gradient of the loss function with respect to the weights
+        self.weights_derivatives = np.dot(self.inputs.T, derivatives)
+        #calculate the gradient of the loss function with respect to the biases
+        self.biases_derivatives = np.sum(derivatives, axis=0, keepdims=True)
+        #calculate the gradient of the loss function with respect to the inputs
+        self.inputs_derivatives = np.dot(derivatives, self.weights.T)  
