@@ -25,3 +25,8 @@ class Layer_Dense:
         self.biases_derivatives = np.sum(derivatives, axis=0, keepdims=True)
         #calculate the gradient of the loss function with respect to the inputs
         self.inputs_derivatives = np.dot(derivatives, self.weights.T)  
+
+    def update(self, learning_rate):
+        #update the weights and biases using the calculated derivatives and learning rate
+        self.weights -= learning_rate * self.weights_derivatives
+        self.biases -= learning_rate * self.biases_derivatives
