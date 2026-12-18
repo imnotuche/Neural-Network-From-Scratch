@@ -4,13 +4,6 @@ import numpy as np
 
 class CategoricalCrossEntropyLoss:
 
-    def calculate(self, output, y):
-        #calculate individual losses into a list
-        sample_losses = self.forward(output, y)
-        #calculate the mean of those individual losses
-        data_loss = np.mean(sample_losses)
-        return data_loss
-
     def forward(self, y_pred, y_true):
 
         self.inputs = y_pred
@@ -32,9 +25,12 @@ class CategoricalCrossEntropyLoss:
         elif len(y_true.shape) == 2:
             correct_confidences = np.sum(y_pred_clipped*y_true, axis=1)
 
-        #calculate and return negative log
+        #calculate and return negative log of the predictions in a list
         negative_log_likelihood = -np.log(correct_confidences)
-        return negative_log_likelihood
+
+        #calculate the mean of those individual losses in the list
+        data_loss = np.mean(negative_log_likelihood)
+        return data_loss
 
     def backward(self):
         #array to hold the derivatives of the loss with respect to the softmax probabilities
