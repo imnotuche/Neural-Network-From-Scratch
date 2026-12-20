@@ -30,7 +30,7 @@ class Layer_Dense:
         #for caller to access the derivatives of the loss function with respect to the inputs
         self.derivatives = self.inputs_derivatives
 
-    def update(self, learning_rate):
-        #update the weights and biases using the calculated derivatives and learning rate
-        self.weights -= learning_rate * self.weights_derivatives
-        self.biases -= learning_rate * self.biases_derivatives
+    def update(self, optimized_weight_derivatives, optimised_bias_derivatives):
+        #update the weights and biases using optimized derivatives from the optimizer
+        self.weights -= optimized_weight_derivatives
+        self.biases -= optimised_bias_derivatives
