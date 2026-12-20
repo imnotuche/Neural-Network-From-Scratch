@@ -45,14 +45,14 @@ class AdamGD:
                     layer.weights_derivatives.copy() #create a copy so a change to the value does not affect what we store
                 )
                 self._b_moment1_weighted_derivatives.append(
-                    layer.bias_derivatives.copy()
+                    layer.biases_derivatives.copy()
                 )
 
                 self._w_moment2_weighted_derivatives.append(
                     (layer.weights_derivatives ** 2).copy()
                 )
                 self._b_moment2_weighted_derivatives.append(
-                    (layer.bias_derivatives ** 2).copy()
+                    (layer.biases_derivatives ** 2).copy()
                 )
 
                 continue #skip to next iteration right after
@@ -66,7 +66,7 @@ class AdamGD:
             #calculate the first moment (exponential weighted average) of the bias gradient
             bias_moment1 = (
                 self._beta1 * self._b_moment1_weighted_derivatives[index]
-                + (1 - self._beta1) * layer.bias_derivatives
+                + (1 - self._beta1) * layer.biases_derivatives
             )
 
             #calculate the second moment (exponential weighted average) of the squared weights gradient
@@ -78,7 +78,7 @@ class AdamGD:
             #calculate the second moment (exponential weighted average) of the squared bias gradient
             bias_moment2 = (
                 self._beta2 * self._b_moment2_weighted_derivatives[index]
-                + (1 - self._beta2) * (layer.bias_derivatives ** 2)
+                + (1 - self._beta2) * (layer.biases_derivatives ** 2)
             )
 
             #update all the moments after all weights are calculated
