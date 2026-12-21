@@ -6,6 +6,7 @@ from categorical_cross_entropy import CategoricalCrossEntropyLoss
 from loader import DataLoader
 from adam_gd_optimizer import AdamGD
 from learning_rate_decay import LRDecay
+from model import Model
 from nnfs.datasets import spiral_data
 
 def main():
@@ -20,13 +21,14 @@ def main():
     cce_loss = CategoricalCrossEntropyLoss()
 
     LR = 0.01 #learning rate
-    epochs = 1000 #number of training iterations
+    epochs = 50 #number of training iterations
 
     x, y = spiral_data(5000, 3)#synthetic data
 
     #initialize dataloader class
     data_loader = DataLoader(batch_size=256, input=x, labels=y)
 
+    #initialize decay class
     decay = LRDecay(lr = LR)
 
     sequence = [
@@ -46,6 +48,9 @@ def main():
         decay = decay
     )
 
+    #initialise class that will save the model
+    model = Model()
+
     reversed_sequence = sequence[::-1]
 
     for epoch in range(epochs):
@@ -53,7 +58,10 @@ def main():
         #call the get data function that organises the data into batches
         #(i put it in the loop so it reshuffles the data at the beginning of a new iteration)
         loader = data_loader.get_data()
+
         epoch_loss = 0
+        correct_predictions = 0
+        total_samples = 0
 
         #iterate through the batches
         for batch_x, batch_y in loader:
@@ -73,6 +81,10 @@ def main():
             #accumulate loss per batch
             epoch_loss += final
 
+            predictions = np.argmax(softmax_activation.output, axis=1)
+            correct_predictions += np.sum(predictions == batch_y)
+            total_samples += len(batch_y)
+
             #iterate through the squence of layers and activations in reverse(backward pass)
             for index, layer in enumerate(reversed_sequence):
 
@@ -88,10 +100,12 @@ def main():
         epoch_loss /= len(loader)
 
         #calculate accuracy
-        predictions = np.argmax(softmax_activation.output, axis=1)
-        accuracy = np.mean(predictions == batch_y)
+        accuracy = correct_predictions / total_samples
         print(f"Accuracy: {accuracy * 100:.2f}%")
 
         print(f"Epoch: {epoch + 1}, Loss: {epoch_loss:.6f}")
+
+    #save the models weights and biases and the layer structure
+    model.save(sequence = sequence)
 
 main()
