@@ -5,6 +5,7 @@ from softmax import SoftMax
 from categorical_cross_entropy import CategoricalCrossEntropyLoss
 from loader import DataLoader
 from adam_gd_optimizer import AdamGD
+from learning_rate_decay import LRDecay
 from nnfs.datasets import spiral_data
 
 def main():
@@ -26,6 +27,8 @@ def main():
     #initialize dataloader class
     data_loader = DataLoader(batch_size=256, input=x, labels=y)
 
+    decay = LRDecay(lr = LR)
+
     sequence = [
         layer1,
         relu_activation1,
@@ -40,6 +43,7 @@ def main():
     optimizer = AdamGD(
         lr = LR,
         sequence = sequence,
+        decay = decay
     )
 
     reversed_sequence = sequence[::-1]

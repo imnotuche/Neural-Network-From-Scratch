@@ -28,6 +28,8 @@ class AdamGD:
         #array to store only those layer objects with updatable parameters (weights and biases)
         layers = []
 
+        self._learning_rate = self._decay.forward() if self._decay else self._learning_rate
+
         #filter only those layer objects with updatable parameters (weights and biases)
         for layer in self._sequence:
             if hasattr(layer, "update"): #I wrote an update function to only those type of layers
