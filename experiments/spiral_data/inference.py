@@ -1,5 +1,5 @@
 from nnfs.datasets import spiral_data
-from model import Model
+from model.model import Model
 import numpy as np
 
 # Generate unseen data
@@ -7,7 +7,7 @@ x_test, y_test = spiral_data(25000, 3)
 
 # Load trained model
 model = Model()
-model.load("model.npz")
+model.load("saved_models/spiral_data/model.npz")
 
 # Inference
 predictions = model.predict(x_test)

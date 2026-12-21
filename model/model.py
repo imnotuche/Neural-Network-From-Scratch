@@ -1,7 +1,7 @@
 
-from layer import Layer_Dense
-from ReLU import ReLU
-from softmax import SoftMax
+from layers.layer import Layer_Dense
+from layers.ReLU import ReLU
+from layers.softmax import SoftMax
 import numpy as np
 import os
 
@@ -27,7 +27,7 @@ class Model():
         return path
 
     #function to save the models parameters, layer types and parameters
-    def save(self, sequence, model_name="model"):
+    def save(self, sequence, model_name="saved_models/spiral_data/model"):
 
         self._sequence = sequence
 

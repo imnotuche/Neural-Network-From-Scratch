@@ -1,12 +1,12 @@
 import numpy as np
-from layer import Layer_Dense
-from ReLU import ReLU
-from softmax import SoftMax
-from categorical_cross_entropy import CategoricalCrossEntropyLoss
-from loader import DataLoader
-from adam_gd_optimizer import AdamGD
-from learning_rate_decay import LRDecay
-from model import Model
+from layers.layer import Layer_Dense
+from layers.ReLU import ReLU
+from layers.softmax import SoftMax
+from losses.categorical_cross_entropy import CategoricalCrossEntropyLoss
+from utils.loader import DataLoader
+from optimiser.adam_gd_optimizer import AdamGD
+from utils.learning_rate_decay import LRDecay
+from model.model import Model
 from nnfs.datasets import spiral_data
 
 def main():
