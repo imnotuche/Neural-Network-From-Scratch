@@ -4,10 +4,12 @@ from ReLU import ReLU
 from softmax import SoftMax
 from categorical_cross_entropy import CategoricalCrossEntropyLoss
 from loader import DataLoader
+from adam_gd_optimizer import AdamGD
 from nnfs.datasets import spiral_data
 
 def main():
 
+    #sequence of layers and activations
     layer1 = Layer_Dense(2, 64)
     relu_activation1 = ReLU()
     layer2 = Layer_Dense(64, 64)
@@ -16,14 +18,13 @@ def main():
     softmax_activation = SoftMax()
     cce_loss = CategoricalCrossEntropyLoss()
 
-    LR = 0.05 #learning rate
-    epochs = 2000 #number of training iterations
+    LR = 0.01 #learning rate
+    epochs = 1000 #number of training iterations
 
-    x, y = spiral_data(5000, 3)
+    x, y = spiral_data(5000, 3)#synthetic data
 
+    #initialize dataloader class
     data_loader = DataLoader(batch_size=256, input=x, labels=y)
-
-    loader = data_loader.get_data()
 
     sequence = [
         layer1,
@@ -35,17 +36,29 @@ def main():
         cce_loss
     ]
 
+    #optimiser that will update the trainable parameters
+    optimizer = AdamGD(
+        lr = LR,
+        sequence = sequence,
+    )
+
     reversed_sequence = sequence[::-1]
 
     for epoch in range(epochs):
 
+        #call the get data function that organises the data into batches
+        #(i put it in the loop so it reshuffles the data at the beginning of a new iteration)
         loader = data_loader.get_data()
         epoch_loss = 0
 
+        #iterate through the batches
         for batch_x, batch_y in loader:
 
+            #iterate through the squence of layers and activations (forward pass)
             for index, layer in enumerate(sequence):
 
+                #pass the input if its the first layer else the output of the
+                #previous layer
                 inputs = batch_x if index == 0 else sequence[index - 1].output
 
                 if index == len(sequence) - 1:
@@ -53,28 +66,27 @@ def main():
                 else:
                     layer.forward(inputs)
 
-            #predictions = np.argmax(softmax_activation.output, axis=1)
-            #accuracy = np.mean(predictions == batch_y)
-            #print("Accuracy:", accuracy)
-
+            #accumulate loss per batch
             epoch_loss += final
 
+            #iterate through the squence of layers and activations in reverse(backward pass)
             for index, layer in enumerate(reversed_sequence):
 
                 if index == 0:
-                    layer.backward()
+                    layer.backward() #Loss calculation layer
                 else:
                     layer.backward(reversed_sequence[index - 1].derivatives)
 
-            #print("Layer 1:", np.linalg.norm(layer1.weights_derivatives))
-            #print("Layer 2:", np.linalg.norm(layer2.weights_derivatives))
-            #print("Layer 3:", np.linalg.norm(layer3.weights_derivatives))
+            #calculates and updates parameters
+            optimizer.update()
 
-            for layer in sequence:
-                if hasattr(layer, "update"):
-                    layer.update(LR)
-
+        #get the average loss of the full data (loader length is the number of batches)
         epoch_loss /= len(loader)
+
+        #calculate accuracy
+        predictions = np.argmax(softmax_activation.output, axis=1)
+        accuracy = np.mean(predictions == batch_y)
+        print(f"Accuracy: {accuracy * 100:.2f}%")
 
         print(f"Epoch: {epoch + 1}, Loss: {epoch_loss:.6f}")
 
