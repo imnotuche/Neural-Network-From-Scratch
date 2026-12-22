@@ -15,6 +15,7 @@ class CategoricalCrossEntropyLoss:
         #clip values to prevent overflow, invalid distribution
         #and invalid gradients
         y_pred_clipped = np.clip(y_pred, 1e-7, 1-1e-7)
+        self.inputs = y_pred_clipped
 
         #if y_true is label encoded i.e [0, 1, 0, 2, 2] 
         #(each number is the index of the correct class)
