@@ -27,7 +27,7 @@ class Model():
         return path
 
     #function to save the models parameters, layer types and parameters
-    def save(self, sequence, model_name="saved_models/spiral_data/model"):
+    def save(self, sequence, model_name="model"):
 
         self._sequence = sequence
 
