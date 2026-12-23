@@ -21,7 +21,7 @@ def main():
     cce_loss = CategoricalCrossEntropyLoss()
 
     LR = 0.01 #learning rate
-    epochs = 50 #number of training iterations
+    epochs = 200 #number of training iterations
 
     x, y = spiral_data(5000, 3)#synthetic data
 
@@ -106,6 +106,6 @@ def main():
         print(f"Epoch: {epoch + 1}, Loss: {epoch_loss:.6f}")
 
     #save the models weights and biases and the layer structure
-    model.save(sequence = sequence, model_name = "saved_models/spiral_data/model.npz")
+    model.save(sequence = sequence, model_name = "saved_models/spiral_data/model")
 
 main()

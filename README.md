@@ -1,8 +1,8 @@
 # Neural Network From Scratch
 
-`Neural-Network-From-Scratch` is an educational deep-learning project that implements the core mechanics of feed-forward neural networks using Python and NumPy. The project manually implements dense layers, activations, loss, backpropagation, optimization, data batching, and model persistence instead of relying on a framework such as PyTorch or TensorFlow.
+`Neural-Network-From-Scratch` is a personal implementation project for understanding how neural networks work from first principles using Python and NumPy. It manually implements dense layers, activations, loss, backpropagation, optimization, data batching, and model persistence instead of relying on a framework such as PyTorch or TensorFlow.
 
-This is an ongoing learning and engineering project. It is designed to make the relationship between vectorized operations, gradients, parameter updates, and training behavior explicit. NumPy is used for array operations, while the `nnfs` package is used to generate the spiral dataset and initialize reproducible notebook examples.
+This is an ongoing personal engineering project. The goal is to trace the relationship between vectorized operations, gradients, parameter updates, and training behavior by building and testing each component directly. NumPy is used for array operations, while the `nnfs` package is used to generate the spiral dataset and initialize reproducible notebook examples.
 
 ## Features and Implementations
 
@@ -108,7 +108,7 @@ The implementation computes the full Jacobian for each sample during backpropaga
            −pᵢ pⱼ        if i ≠ j
 ```
 
-This Jacobian is implemented intentionally as a learning-focused derivation of the softmax backward path. It makes the interaction between probabilities and class gradients explicit instead of replacing the matrix calculation with the commonly simplified combined softmax/categorical-cross-entropy formula.
+The full Jacobian is implemented intentionally as a personal exploration of the softmax backward path. It makes the interaction between probabilities and class gradients explicit instead of replacing the matrix calculation with the commonly simplified combined softmax/categorical-cross-entropy formula.
 
 ### Categorical cross-entropy
 
@@ -130,27 +130,27 @@ The backward implementation applies a per-sample derivative with respect to the 
 
 The moments are:
 
-\[
+$$
 m_t=\beta_1m_{t-1}+(1-\beta_1)g_t
-\]
+$$
 
-\[
+$$
 v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2
-\]
+$$
 
 The implementation applies bias correction to the accumulated moments:
 
-\[
+$$
 \hat m_t=\frac{m_t}{1-\beta_1^t},
 \qquad
 \hat v_t=\frac{v_t}{1-\beta_2^t}
-\]
+$$
 
 The parameter update is:
 
-\[
+$$
 \theta_t=\theta_{t-1}-\alpha\frac{\hat m_t}{\sqrt{\hat v_t}+10^{-8}}
-\]
+$$
 
 The constructor defaults are `beta1=0.9`, `beta2=0.999`, and a caller-provided learning rate. Moment arrays for weight and bias gradients are initialized with zeros for every dense layer. The optimizer increments a shared iteration count after each call to `update(...)`, allowing bias correction to be applied consistently to all trainable layers.
 
@@ -474,7 +474,7 @@ This example follows the repository's training loop exactly. It has no `.train(.
 
 ## Acknowledgements and References
 
-This project follows educational concepts associated with **Neural Networks from Scratch (NNFS)** and is built around NumPy. The core neural-network operations, backpropagation, batching, optimization, serialization, and experiment code in this repository are implemented directly here rather than delegated to a neural-network framework.
+This project is influenced by concepts and resources associated with **Neural Networks from Scratch (NNFS)** and is built around NumPy. The core neural-network operations, backpropagation, batching, optimization, serialization, and experiment code in this repository are implemented directly here rather than delegated to a neural-network framework.
 
 - [NumPy documentation](https://numpy.org/doc/)
 - [NNFS package and course](https://nnfs.io/)
