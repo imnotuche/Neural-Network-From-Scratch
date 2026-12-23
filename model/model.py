@@ -44,6 +44,9 @@ class Model():
         #get a unique pathname for the model
         model_name = self._get_unique_path(model_name + ".npz")
 
+        #create directory if it dosent exist
+        os.makedirs(os.path.dirname(model_name), exist_ok=True)
+
         #save the parameters and the layer configurations
         np.savez(
             model_name,
