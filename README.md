@@ -130,27 +130,25 @@ The backward implementation applies a per-sample derivative with respect to the 
 
 The moments are:
 
-$$
-m_t=\beta_1m_{t-1}+(1-\beta_1)g_t
-$$
+```text
+mₜ = β₁mₜ₋₁ + (1 − β₁)gₜ
 
-$$
-v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2
-$$
+vₜ = β₂vₜ₋₁ + (1 − β₂)gₜ²
+```
 
 The implementation applies bias correction to the accumulated moments:
 
-$$
-\hat m_t=\frac{m_t}{1-\beta_1^t},
-\qquad
-\hat v_t=\frac{v_t}{1-\beta_2^t}
-$$
+```text
+m̂ₜ = mₜ / (1 − β₁ᵗ)
+
+v̂ₜ = vₜ / (1 − β₂ᵗ)
+```
 
 The parameter update is:
 
-$$
-\theta_t=\theta_{t-1}-\alpha\frac{\hat m_t}{\sqrt{\hat v_t}+10^{-8}}
-$$
+```text
+θₜ = θₜ₋₁ − α · m̂ₜ / (√(v̂ₜ) + 10⁻⁸)
+```
 
 The constructor defaults are `beta1=0.9`, `beta2=0.999`, and a caller-provided learning rate. Moment arrays for weight and bias gradients are initialized with zeros for every dense layer. The optimizer increments a shared iteration count after each call to `update(...)`, allowing bias correction to be applied consistently to all trainable layers.
 
