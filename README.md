@@ -113,6 +113,8 @@ p_i(1-p_i), & i=j \\
 \end{cases}
 \]
 
+This Jacobian is implemented intentionally as a learning-focused derivation of the softmax backward path. It makes the interaction between probabilities and class gradients explicit instead of replacing the matrix calculation with the commonly simplified combined softmax/categorical-cross-entropy formula.
+
 ### Categorical cross-entropy
 
 Predicted probabilities are clipped to \([10^{-7},1-10^{-7}]\). For integer class labels:
@@ -141,13 +143,21 @@ m_t=\beta_1m_{t-1}+(1-\beta_1)g_t
 v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2
 \]
 
+The implementation applies bias correction to the accumulated moments:
+
+\[
+\hat m_t=\frac{m_t}{1-\beta_1^t},
+\qquad
+\hat v_t=\frac{v_t}{1-\beta_2^t}
+\]
+
 The parameter update is:
 
 \[
-\theta_t=\theta_{t-1}-\alpha\frac{m_t}{\sqrt{v_t}+10^{-8}}
+\theta_t=\theta_{t-1}-\alpha\frac{\hat m_t}{\sqrt{\hat v_t}+10^{-8}}
 \]
 
-The constructor defaults are `beta1=0.9`, `beta2=0.999`, and a caller-provided learning rate. Unlike the standard Adam algorithm, this implementation does not currently apply bias-correction terms \(\sqrt{1-\beta_2^t}/(1-\beta_1^t)\). On the first encounter with a dense layer, it initializes moments from the first gradient and skips that update.
+The constructor defaults are `beta1=0.9`, `beta2=0.999`, and a caller-provided learning rate. Moment arrays for weight and bias gradients are initialized with zeros for every dense layer. The optimizer increments a shared iteration count after each call to `update(...)`, allowing bias correction to be applied consistently to all trainable layers.
 
 The optimizer is passed the full layer sequence but filters dense layers by the presence of an `update(...)` method.
 
@@ -444,10 +454,8 @@ This example follows the repository's training loop exactly. It has no `.train(.
 ### Known limitations
 
 - There is no high-level `fit`, `evaluate`, or train/validation split API.
-- The Adam-style implementation lacks bias correction and skips parameter updates on the first update for a dense layer.
 - Learning-rate decay should be reviewed and corrected to increment consistently from the start.
 - The Categorical Cross-Entropy backward pass is written for integer targets; one-hot backward behavior is incomplete.
-- Softmax backpropagation is implemented through the full Jacobian rather than the commonly simplified softmax/Categorical Cross-Entropy logits-gradient identity.
 - `Model.predict(...)` is currently returning the penultimate dense layer's logits rather than softmax probabilities.
 - The MNIST and spiral scripts hard-code data, model, and batch paths.
 - There is no automated test suite; behavior is demonstrated through notebooks and scripts.
@@ -457,7 +465,6 @@ This example follows the repository's training loop exactly. It has no `.train(.
 
 ### Potential future work
 
-- Add bias-corrected Adam moments and a conventional first-update behavior.
 - Fix and unit-test integer/one-hot CCE backward passes.
 - Correct `Model.predict(...)` to return actual softmax probabilities.
 - Add a high-level `Model.fit(...)`, `.evaluate(...)`, and `.predict_proba(...)` interface.
