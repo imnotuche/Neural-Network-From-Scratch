@@ -1,3 +1,4 @@
+
 import numpy as np
 
 class AdamGD:
@@ -13,15 +14,32 @@ class AdamGD:
         self._beta1 = beta1
         self._beta2 = beta2
         self._decay = decay
+        self._iteration_count = 1 #tracks the current iteration
 
         #array to hold the weighted average of derivatives of the weights of all layers
-        self._w_moment1_weighted_derivatives = [] 
+        self._w_moment1_weighted_derivatives = []
         #array to hold the weighted average of derivatives of the biases of all layers
-        self._b_moment1_weighted_derivatives = [] 
+        self._b_moment1_weighted_derivatives = []
         #array to hold the weighted average of squared derivatives of the weights of all layers
         self._w_moment2_weighted_derivatives = []
         #array to hold the weighted average of squared derivatives of the biases of all layers
         self._b_moment2_weighted_derivatives = []
+
+        #initialize moments to zero for all trainable layers
+        for layer in self._sequence:
+            if hasattr(layer, "update"):
+                self._w_moment1_weighted_derivatives.append(
+                    np.zeros_like(layer.weights)
+                )
+                self._b_moment1_weighted_derivatives.append(
+                    np.zeros_like(layer.biases)
+                )
+                self._w_moment2_weighted_derivatives.append(
+                    np.zeros_like(layer.weights)
+                )
+                self._b_moment2_weighted_derivatives.append(
+                    np.zeros_like(layer.biases)
+                )
 
     def update(self):
 
@@ -37,27 +55,6 @@ class AdamGD:
 
         #iterate through those layer objects with updatable parameters (weights and biases)
         for index, layer in enumerate(layers):
-
-            #check if all the weighted derivatives have been calculated for each layer
-            #(if it is layers and self._w_moment1_weighted_derivatives will be of equal length)
-            if len(layers) > len(self._w_moment1_weighted_derivatives):
-                #just append the derivatives since the first 
-                # element of the weighted avarage is the first derivative itself
-                self._w_moment1_weighted_derivatives.append(
-                    layer.weights_derivatives.copy() #create a copy so a change to the value does not affect what we store
-                )
-                self._b_moment1_weighted_derivatives.append(
-                    layer.biases_derivatives.copy()
-                )
-
-                self._w_moment2_weighted_derivatives.append(
-                    (layer.weights_derivatives ** 2).copy()
-                )
-                self._b_moment2_weighted_derivatives.append(
-                    (layer.biases_derivatives ** 2).copy()
-                )
-
-                continue #skip to next iteration right after
 
             #calculate the first moment (exponential weighted average) of the weights gradient
             weights_moment1 = (
@@ -90,18 +87,27 @@ class AdamGD:
             self._w_moment2_weighted_derivatives[index] = weights_moment2
             self._b_moment2_weighted_derivatives[index] = bias_moment2
 
+            #apply bias correction to the derivatives
+            corrected_weights_moment1 = weights_moment1 / (1 - self._beta1**self._iteration_count)
+            corrected_bias_moment1 = bias_moment1 / (1 - self._beta1**self._iteration_count)
+            corrected_weights_moment2 = weights_moment2 / (1 - self._beta2**self._iteration_count)
+            corrected_bias_moment2 = bias_moment2 / (1 - self._beta2**self._iteration_count)
+
             #calculate the updates
             weight_update = (
                 self._learning_rate
-                * weights_moment1
-                / (np.sqrt(weights_moment2) + 1e-8)
+                * corrected_weights_moment1
+                / (np.sqrt(corrected_weights_moment2) + 1e-8)
             )
 
             bias_update = (
                 self._learning_rate
-                * bias_moment1
-                / (np.sqrt(bias_moment2) + 1e-8)
+                * corrected_bias_moment1
+                / (np.sqrt(corrected_bias_moment2) + 1e-8)
             )
 
             #update the parameters
             layer.update(weight_update, bias_update)
+
+        #increment iteration count
+        self._iteration_count += 1
