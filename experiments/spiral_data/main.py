@@ -106,6 +106,6 @@ def main():
         print(f"Epoch: {epoch + 1}, Loss: {epoch_loss:.6f}")
 
     #save the models weights and biases and the layer structure
-    model.save(sequence = sequence)
+    model.save(sequence = sequence, model_name = "saved_models/spiral_data/model.npz")
 
 main()
