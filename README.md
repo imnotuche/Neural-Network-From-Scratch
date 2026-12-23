@@ -8,14 +8,14 @@ This is an ongoing learning and engineering project. It is designed to make the 
 
 | Component | Implementation | Responsibility |
 |---|---|---|
-| Dense layer | `layers/layer.py` — `Layer_Dense` | Computes \(Z = XW + b\), caches inputs, calculates weight/bias/input gradients, and applies parameter updates. |
-| ReLU | `layers/ReLU.py` — `ReLU` | Applies element-wise `max(0, x)` and masks upstream gradients for negative or zero inputs. |
-| Softmax | `layers/softmax.py` — `SoftMax` | Converts each row of logits into a stable class-probability distribution. |
-| Categorical cross-entropy | `losses/categorical_cross_entropy.py` — `CategoricalCrossEntropyLoss` | Computes mean negative log-likelihood for integer or one-hot targets and exposes a gradient array. |
-| Adam-style optimizer | `optimiser/adam_gd_optimizer.py` — `AdamGD` | Maintains first and second moments of weight and bias gradients and performs moment-based updates. |
-| Learning-rate decay | `utils/learning_rate_decay.py` — `LRDecay` | Applies inverse learning-rate decay during optimizer updates. |
-| Data batching | `utils/loader.py` — `DataLoader` | Optionally shuffles data and yields `(inputs, labels)` batches. |
-| Model persistence | `model/model.py` — `Model` | Saves NumPy parameters and layer names, reconstructs supported layers, and performs inference. |
+| Dense layer | `layers/layer.py` (`Layer_Dense`) | Computes $Z = XW + b$, caches inputs, calculates weight/bias/input gradients, and applies parameter updates. |
+| ReLU | `layers/ReLU.py` (`ReLU`) | Applies element-wise `max(0, x)` and masks upstream gradients for negative or zero inputs. |
+| Softmax | `layers/softmax.py` (`SoftMax`) | Converts each row of logits into a stable class-probability distribution. |
+| Categorical cross-entropy | `losses/categorical_cross_entropy.py` (`CategoricalCrossEntropyLoss`) | Computes mean negative log-likelihood for integer or one-hot targets and exposes a gradient array. |
+| Adam-style optimizer | `optimiser/adam_gd_optimizer.py` (`AdamGD`) | Maintains first and second moments of weight and bias gradients and performs moment-based updates. |
+| Learning-rate decay | `utils/learning_rate_decay.py` (`LRDecay`) | Applies inverse learning-rate decay during optimizer updates. |
+| Data batching | `utils/loader.py` (`DataLoader`) | Optionally shuffles data and yields `(inputs, labels)` batches. |
+| Model persistence | `model/model.py` (`Model`) | Saves NumPy parameters and layer names, reconstructs supported layers, and performs inference. |
 
 The project does not currently include convolutional layers, recurrent layers, dropout, normalization layers, generic regularization, an automated training abstraction, or a standalone gradient-descent optimizer.
 
@@ -61,65 +61,65 @@ Trainable dense layers communicate through `.output`, `.derivatives`, `.weights_
 
 ### Dense transformation
 
-For a batch \(X \in \mathbb{R}^{m \times n}\), weights \(W \in \mathbb{R}^{n \times p}\), and biases \(b \in \mathbb{R}^{1 \times p}\):
+For a batch $X \in \mathbb{R}^{m \times n}$, weights $W \in \mathbb{R}^{n \times p}$, and biases $b \in \mathbb{R}^{1 \times p}$:
 
-\[
+```math
 Z = XW + b
-\]
+```
 
 The dense backward pass computes:
 
-\[
+```math
 \frac{\partial L}{\partial W} = X^T \frac{\partial L}{\partial Z},
 \qquad
 \frac{\partial L}{\partial b} = \sum_{i=1}^{m} \frac{\partial L}{\partial Z_i},
 \qquad
 \frac{\partial L}{\partial X} = \frac{\partial L}{\partial Z}W^T
-\]
+```
 
 Dense weights are initialized with He initialization:
 
-\[
+```math
 W \sim \mathcal{N}(0,1)\sqrt{\frac{2}{n_{\text{inputs}}}}
-\]
+```
 
 Biases start as zeros.
 
 ### ReLU
 
-\[
+```math
 f(z)=\max(0,z)
-\]
+```
 
-The implementation uses a derivative of `0` for \(z \leq 0\) and `1` for \(z > 0\). The upstream gradient is multiplied element-wise by this mask.
+The implementation uses a derivative of `0` for $z \leq 0$ and `1` for $z > 0$. The upstream gradient is multiplied element-wise by this mask.
 
 ### Softmax
 
-For row \(i\), logits are shifted by their maximum to improve numerical stability:
+For row $i$, logits are shifted by their maximum to improve numerical stability:
 
-\[
+```math
 \tilde{z}_{ik}=z_{ik}-\max_j z_{ij},
 \qquad
 p_{ik}=\frac{\exp(\tilde{z}_{ik})}{\sum_j \exp(\tilde{z}_{ij})}
-\]
+```
 
 The implementation computes the full Jacobian for each sample during backpropagation:
 
-\[
+```math
 \frac{\partial p_i}{\partial z_j} =
 \begin{cases}
 p_i(1-p_i), & i=j \\
 -p_i p_j, & i\neq j
 \end{cases}
-\]
+```
 
 ### Categorical cross-entropy
 
-Predicted probabilities are clipped to \([10^{-7},1-10^{-7}]\). For integer class labels:
+Predicted probabilities are clipped to $[10^{-7},1-10^{-7}]$. For integer class labels:
 
-\[
+```math
 L=-\frac{1}{m}\sum_{i=1}^{m}\log(p_{i,y_i})
-\]
+```
 
 For one-hot labels, the implementation sums the target-weighted clipped probabilities across each row before applying the negative logarithm.
 
@@ -133,21 +133,21 @@ The backward implementation applies a per-sample derivative with respect to the 
 
 The moments are:
 
-\[
+```math
 m_t=\beta_1m_{t-1}+(1-\beta_1)g_t
-\]
+```
 
-\[
+```math
 v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2
-\]
+```
 
 The parameter update is:
 
-\[
+```math
 \theta_t=\theta_{t-1}-\alpha\frac{m_t}{\sqrt{v_t}+10^{-8}}
-\]
+```
 
-The constructor defaults are `beta1=0.9`, `beta2=0.999`, and a caller-provided learning rate. Unlike the standard Adam algorithm, this implementation does not currently apply bias-correction terms \(\sqrt{1-\beta_2^t}/(1-\beta_1^t)\). On the first encounter with a dense layer, it initializes moments from the first gradient and skips that update.
+The constructor defaults are `beta1=0.9`, `beta2=0.999`, and a caller-provided learning rate. Unlike the standard Adam algorithm, this implementation does not currently apply the bias-correction factor $\sqrt{1-\beta_2^t}/(1-\beta_1^t)$. On the first encounter with a dense layer, it initializes moments from the first gradient and skips that update.
 
 The optimizer is passed the full layer sequence but filters dense layers by the presence of an `update(...)` method.
 
@@ -155,11 +155,11 @@ The optimizer is passed the full layer sequence but filters dense layers by the 
 
 `LRDecay` implements inverse decay:
 
-\[
+```math
 \alpha_t=\frac{\alpha_0}{1+r t}
-\]
+```
 
-Here, \(r\) is the decay rate and \(t\) is the iteration count. The default decay rate is `0.001`. The spiral experiment uses the default; the MNIST experiment uses `0.0001`.
+Here, $r$ is the decay rate and $t$ is the iteration count. The default decay rate is `0.001`. The spiral experiment uses the default; the MNIST experiment uses `0.0001`.
 
 An independent decay object is passed to `AdamGD`. `AdamGD.update()` reads `decay.forward()` when a decay object is configured.
 
