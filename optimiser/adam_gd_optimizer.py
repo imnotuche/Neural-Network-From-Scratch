@@ -1,33 +1,55 @@
 
 import numpy as np
+import numpy.typing as npt
+from layers.layer import Layer_Dense
+from layers.ReLU import ReLU
+from layers.softmax import SoftMax
+from losses.categorical_cross_entropy import CategoricalCrossEntropyLoss
+from utils.learning_rate_decay import LRDecay
+from typing import Optional
+
+#type for layers, activations and loss
+type LayerSequenceObject = (
+    Layer_Dense |
+    ReLU |
+    SoftMax |
+    CategoricalCrossEntropyLoss
+)
+
+#type for trainable layers only
+type TrainableLayers = (
+    Layer_Dense
+)
 
 class AdamGD:
 
-    #lr: learning rate
-    #sequence: array holding the order of layers and activations of the neural network
-    #beta1: exponential decay rate for first moment
-    #beta2: exponential decay rate for second moment
-    #decay: independent learning rate decay class
-    def __init__(self, lr, sequence, beta1=0.9, beta2=0.999, decay=None):
-        self._learning_rate = lr
-        self._sequence = sequence
-        self._beta1 = beta1
-        self._beta2 = beta2
-        self._decay = decay
-        self._iteration_count = 1 #tracks the current iteration
+    def __init__(
+        self, 
+        lr : float, #learning rate
+        sequence : list[LayerSequenceObject], #array holding the order of layers and activations of the neural network 
+        beta1 : float = 0.9, #exponential decay rate for first moment
+        beta2 : float = 0.999, #exponential decay rate for second moment
+        decay : Optional[LRDecay] = None #independent learning rate decay class
+    ):
+        self._learning_rate : float = lr
+        self._sequence : list[LayerSequenceObject] = sequence 
+        self._beta1 : float = beta1
+        self._beta2 : float = beta2
+        self._decay : Optional[LRDecay] = decay
+        self._iteration_count : int = 1 #tracks the current iteration
 
         #array to hold the weighted average of derivatives of the weights of all layers
-        self._w_moment1_weighted_derivatives = []
+        self._w_moment1_weighted_derivatives : list[npt.NDArray[np.float64]] = []
         #array to hold the weighted average of derivatives of the biases of all layers
-        self._b_moment1_weighted_derivatives = []
+        self._b_moment1_weighted_derivatives : list[npt.NDArray[np.float64]] = []
         #array to hold the weighted average of squared derivatives of the weights of all layers
-        self._w_moment2_weighted_derivatives = []
+        self._w_moment2_weighted_derivatives : list[npt.NDArray[np.float64]] = []
         #array to hold the weighted average of squared derivatives of the biases of all layers
-        self._b_moment2_weighted_derivatives = []
+        self._b_moment2_weighted_derivatives : list[npt.NDArray[np.float64]] = []
 
         #initialize moments to zero for all trainable layers
         for layer in self._sequence:
-            if hasattr(layer, "update"):
+            if isinstance(layer, Layer_Dense):
                 self._w_moment1_weighted_derivatives.append(
                     np.zeros_like(layer.weights)
                 )
@@ -41,16 +63,35 @@ class AdamGD:
                     np.zeros_like(layer.biases)
                 )
 
+    #return the current learning rate and all moment arrays 
+    #(initially provided for tests)
+    def get_optimizer_parameters(self) -> tuple[
+        int,
+        float,
+        list[npt.NDArray[np.float64]],
+        list[npt.NDArray[np.float64]],
+        list[npt.NDArray[np.float64]],
+        list[npt.NDArray[np.float64]]
+    ]:
+        return (
+            self._iteration_count,
+            self._learning_rate,
+            self._w_moment1_weighted_derivatives,
+            self._b_moment1_weighted_derivatives,
+            self._w_moment2_weighted_derivatives,
+            self._b_moment2_weighted_derivatives
+        )
+
     def update(self):
 
         #array to store only those layer objects with updatable parameters (weights and biases)
-        layers = []
+        layers : list[TrainableLayers] = []
 
         self._learning_rate = self._decay.forward() if self._decay else self._learning_rate
 
         #filter only those layer objects with updatable parameters (weights and biases)
         for layer in self._sequence:
-            if hasattr(layer, "update"): #I wrote an update function to only those type of layers
+            if isinstance(layer, Layer_Dense):
                 layers.append(layer)
 
         #iterate through those layer objects with updatable parameters (weights and biases)
