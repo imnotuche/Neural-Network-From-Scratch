@@ -7,7 +7,7 @@ class LRDecay():
     ):
         self._learning_rate = lr
         self._decay_rate = rate
-        self._iteration = 1 #iteration counter
+        self._iteration = 0 #iteration counter
 
     #this function returns the current iteration number
     #it was created for tests
@@ -17,7 +17,7 @@ class LRDecay():
     def forward(self) -> float:
 
         #on first iteration, return the initial learning rate
-        if self._iteration == 1:
+        if self._iteration == 0:
             self._iteration += 1 #increment iteration number
             return self._learning_rate
 

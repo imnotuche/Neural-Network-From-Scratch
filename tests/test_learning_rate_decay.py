@@ -17,7 +17,7 @@ def test_initial_learning_rate(lr_decay: LRDecay):
 def test_learning_rate_decay(lr_decay: LRDecay):
     lr_decay.forward() #first iteration
 
-    expected_lr: float = 0.1 / (1 + (0.01 * 2))
+    expected_lr: float = 0.1 / (1 + (0.01 * 1))
 
     assert lr_decay.forward() == pytest.approx(expected_lr)
 
@@ -34,10 +34,10 @@ def test_learning_rate_decreases(lr_decay: LRDecay):
 #verify that the iteration counter increments after each forward call
 def test_iteration_count(lr_decay: LRDecay):
     lr_decay.forward()
-    assert lr_decay.get_iteration_number() == 2
+    assert lr_decay.get_iteration_number() == 1
 
     lr_decay.forward()
-    assert lr_decay.get_iteration_number() == 3
+    assert lr_decay.get_iteration_number() == 2
 
 
 #verify that a zero decay rate keeps the learning rate constant
