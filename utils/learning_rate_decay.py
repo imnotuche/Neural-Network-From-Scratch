@@ -1,16 +1,24 @@
 class LRDecay():
 
-    #lr: learning rate
-    #rate: rate of decay
-    def __init__(self, lr, rate = 0.001):
+    def __init__(
+        self, 
+        lr : float, #learning rate
+        rate : float = 0.001 #rate of decay
+    ):
         self._learning_rate = lr
         self._decay_rate = rate
-        self._iteration = 1
+        self._iteration = 1 #iteration counter
 
-    def forward(self):
+    #this function returns the current iteration number
+    #it was created for tests
+    def get_iteration_number(self) -> int:
+        return self._iteration
+
+    def forward(self) -> float:
 
         #on first iteration, return the initial learning rate
         if self._iteration == 1:
+            self._iteration += 1 #increment iteration number
             return self._learning_rate
 
         #apply the decay formula
