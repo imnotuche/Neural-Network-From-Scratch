@@ -1,4 +1,6 @@
 import numpy as np
+import numpy.typing as npt
+from typing import Any, cast
 from layers.layer import Layer_Dense
 from layers.ReLU import ReLU
 from layers.softmax import SoftMax
@@ -7,31 +9,36 @@ from utils.loader import DataLoader
 from optimiser.adam_gd_optimizer import AdamGD
 from utils.learning_rate_decay import LRDecay
 from model.model import Model
-from nnfs.datasets import spiral_data
+from nnfs.datasets import spiral_data  # type: ignore[import-untyped]
 
-def main():
+FloatArray = npt.NDArray[np.float64]
+IntArray = npt.NDArray[np.int_]
+
+def main() -> None:
 
     #sequence of layers and activations
-    layer1 = Layer_Dense(2, 64)
-    relu_activation1 = ReLU()
-    layer2 = Layer_Dense(64, 64)
-    relu_activation2 = ReLU()
-    layer3 = Layer_Dense(64, 3)
-    softmax_activation = SoftMax()
-    cce_loss = CategoricalCrossEntropyLoss()
+    layer1: Layer_Dense = Layer_Dense(2, 64)
+    relu_activation1: ReLU = ReLU()
+    layer2: Layer_Dense = Layer_Dense(64, 64)
+    relu_activation2: ReLU = ReLU()
+    layer3: Layer_Dense = Layer_Dense(64, 3)
+    softmax_activation: SoftMax = SoftMax()
+    cce_loss: CategoricalCrossEntropyLoss = CategoricalCrossEntropyLoss()
 
-    LR = 0.01 #learning rate
-    epochs = 200 #number of training iterations
+    LR: float = 0.01 #learning rate
+    epochs: int = 200 #number of training iterations
 
-    x, y = spiral_data(5000, 3)#synthetic data
+    x: FloatArray
+    y: IntArray
+    x, y = cast(tuple[FloatArray, IntArray], spiral_data(5000, 3))#synthetic data
 
     #initialize dataloader class
-    data_loader = DataLoader(batch_size=256, input=x, labels=y)
+    data_loader: DataLoader = DataLoader(batch_size=256, input=x, labels=y)
 
     #initialize decay class
-    decay = LRDecay(lr = LR)
+    decay: LRDecay = LRDecay(lr = LR)
 
-    sequence = [
+    sequence: list[Any] = [
         layer1,
         relu_activation1,
         layer2,
@@ -42,16 +49,16 @@ def main():
     ]
 
     #optimiser that will update the trainable parameters
-    optimizer = AdamGD(
+    optimizer: AdamGD = AdamGD(
         lr = LR,
         sequence = sequence,
         decay = decay
     )
 
     #initialise class that will save the model
-    model = Model()
+    model: Model = Model()
 
-    reversed_sequence = sequence[::-1]
+    reversed_sequence: list[Any] = sequence[::-1]
 
     for epoch in range(epochs):
 
@@ -59,12 +66,17 @@ def main():
         #(i put it in the loop so it reshuffles the data at the beginning of a new iteration)
         loader = data_loader.get_data()
 
-        epoch_loss = 0
-        correct_predictions = 0
-        total_samples = 0
+        epoch_loss: float = 0
+        correct_predictions: int = 0
+        total_samples: int = 0
+
+        batch_x: FloatArray
+        batch_y: IntArray
 
         #iterate through the batches
         for batch_x, batch_y in loader:
+
+            final: float = 0.0
 
             #iterate through the squence of layers and activations (forward pass)
             for index, layer in enumerate(sequence):
@@ -81,8 +93,8 @@ def main():
             #accumulate loss per batch
             epoch_loss += final
 
-            predictions = np.argmax(softmax_activation.output, axis=1)
-            correct_predictions += np.sum(predictions == batch_y)
+            predictions: npt.NDArray[np.intp] = np.argmax(softmax_activation.output, axis=1)
+            correct_predictions += int(np.count_nonzero(predictions == batch_y))
             total_samples += len(batch_y)
 
             #iterate through the squence of layers and activations in reverse(backward pass)
