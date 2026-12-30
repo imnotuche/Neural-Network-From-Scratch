@@ -177,7 +177,7 @@ The MNIST experiment loads locally stored IDX gzip files rather than downloading
 - Training and test labels: digit classes `0-9`
 - Input preprocessing: reshape to 784 features and divide pixels by `255`
 - Batch size: `256`
-- Epochs: `50`
+- Epochs: `10`
 - Learning rate: `0.001`
 - Decay rate: `0.0001`
 
@@ -210,7 +210,7 @@ The spiral experiment uses `nnfs.datasets.spiral_data` to generate a synthetic t
 - Inference generation: `25,000` samples, `3` classes
 - Features: `2`
 - Batch size: `256`
-- Epochs: `50`
+- Epochs: `200`
 - Learning rate: `0.01`
 - Decay rate: default `0.001`
 
@@ -220,7 +220,7 @@ Network:
 2 -> Dense(64) -> ReLU -> Dense(64) -> ReLU -> Dense(3) -> Softmax
 ```
 
-The training script reshuffles and batches the generated samples for 50 epochs. The separate inference script generates a fresh synthetic test set and compares predicted classes with those generated labels.
+The training script reshuffles and batches the generated samples for 200 epochs. The separate inference script generates a fresh synthetic test set and compares predicted classes with those generated labels.
 
 Verified saved-model result:
 
@@ -261,7 +261,7 @@ predictions = model.predict(x_test)
 predicted_classes = np.argmax(predictions, axis=1)
 ```
 
-For the currently saved archives, `Model.predict(...)` should be treated as returning the output of the dense layer immediately before Softmax, **not** a final probability array. This occurs because the current implementation returns `_sequence[-2].output`. The `argmax` result is unaffected, but consumers requiring probabilities should note this limitation.
+`Model.predict(...)` runs the reconstructed inference sequence and returns the final layer output. For the currently saved dense/ReLU/SoftMax sequences, that output is a softmax probability array.
 
 ## Installation and Setup
 
@@ -270,6 +270,8 @@ Prerequisites:
 - Python 3
 - NumPy
 - `nnfs`
+- Pytest
+- Pyright
 - Jupyter is optional for notebook usage
 
 The repository virtual environment is not required. A local environment is sufficient.
@@ -309,6 +311,30 @@ python experiments/spiral_data/main.py
 python experiments/spiral_data/inference.py
 ```
 
+## Testing and Type Checking
+
+The project uses pytest for automated unit tests and Pyright in strict mode for static type checking. Strict mode is configured in `pyrightconfig.json`.
+
+Run all tests:
+
+```bash
+python -m pytest
+```
+
+Run one test module:
+
+```bash
+python -m pytest tests/test_model.py
+```
+
+Run strict type checking across the workspace:
+
+```bash
+python -m pyright
+```
+
+The test suite covers dense layers, ReLU, softmax, categorical cross-entropy, the Adam optimizer, learning-rate decay, data loading, and model save/load/predict behavior. Source code and tests use NumPy array types and explicit function, variable, fixture, and alias annotations where appropriate.
+
 ## Project Structure
 
 ```text
@@ -342,9 +368,19 @@ Neural-Network-From-Scratch/
 ├── saved_models/
 │   ├── MNIST/model.npz
 │   └── spiral_data/model.npz
+├── tests/
+│   ├── test_adam_gd_optimizer.py
+│   ├── test_categorical_cross_entropy.py
+│   ├── test_layer.py
+│   ├── test_learning_rate_decay.py
+│   ├── test_loader.py
+│   ├── test_model.py
+│   ├── test_relu.py
+│   └── test_softmax.py
 ├── utils/
 │   ├── loader.py
 │   └── learning_rate_decay.py
+├── pyrightconfig.json
 └── requirements.txt
 ```
 
@@ -356,6 +392,8 @@ Neural-Network-From-Scratch/
 - `experiments/`: complete MNIST and spiral training/inference programs.
 - `notebooks/`: exploratory component and backpropagation demonstrations.
 - `saved_models/`: verified serialized parameter archives.
+- `tests/`: pytest unit and integration coverage for the components and model persistence.
+- `pyrightconfig.json`: strict workspace type-checking configuration.
 
 ## Usage
 
@@ -396,7 +434,7 @@ loader = DataLoader(batch_size=256, input=x, labels=y)
 decay = LRDecay(lr=0.01)
 optimizer = AdamGD(lr=0.01, sequence=sequence, decay=decay)
 
-for epoch in range(50):
+for epoch in range(200):
     for batch_x, batch_y in loader.get_data():
         for index, layer in enumerate(sequence):
             inputs = batch_x if index == 0 else sequence[index - 1].output
@@ -443,38 +481,20 @@ This example follows the repository's training loop exactly. It has no `.train(.
 - NumPy-based `.npz` model serialization.
 - MNIST and spiral training/inference experiments.
 - Saved MNIST and spiral model archives.
+- Automated pytest coverage for components and model persistence.
+- Explicit NumPy-based type hints and a strict Pyright configuration.
 
 ### Known limitations
 
 - There is no high-level `fit`, `evaluate`, or train/validation split API.
 - Learning-rate decay should be reviewed and corrected to increment consistently from the start.
 - The Categorical Cross-Entropy backward pass is written for integer targets; one-hot backward behavior is incomplete.
-- `Model.predict(...)` is currently returning the penultimate dense layer's logits rather than softmax probabilities.
 - The MNIST and spiral scripts hard-code data, model, and batch paths.
-- There is no automated test suite; behavior is demonstrated through notebooks and scripts.
 - There is no validation of dataset shapes, target ranges, sequence configuration, or optimizer compatibility.
 - The CCE implementation uses a clip range but does not explicitly handle undefined targets or invalid class indices.
 - No GPU acceleration or framework-level autograd is used.
 
-### Potential future work
-
-- Fix and unit-test integer/one-hot CCE backward passes.
-- Correct `Model.predict(...)` to return actual softmax probabilities.
-- Add a high-level `Model.fit(...)`, `.evaluate(...)`, and `.predict_proba(...)` interface.
-- Add Sigmoid, Tanh, binary cross-entropy, and mean-squared error components.
-- Add SGD and RMSProp implementations for optimizer comparison.
-- Add dropout, L2 regularization, and normalization layers.
-- Add mini-batch shuffling with a configurable random seed.
-- Add train/validation/test split support and stored training metrics.
-- Add gradient checks and a concise automated test suite.
-- Add model metadata such as training configuration and input/output shapes.
-- Add support for loading and saving custom sequences with loss objects and future layer types.
-
 ## Acknowledgements and References
 
-This project is influenced by concepts and resources associated with **Neural Networks from Scratch (NNFS)** and is built around NumPy. The core neural-network operations, backpropagation, batching, optimization, serialization, and experiment code in this repository are implemented directly here rather than delegated to a neural-network framework.
-
-- [NumPy documentation](https://numpy.org/doc/)
-- [NNFS package and course](https://nnfs.io/)
 - The `nnfs.datasets.spiral_data` utility provides the synthetic spiral dataset used in the spiral experiment and forward-pass notebooks.
 - MNIST data is the canonical handwritten-digit dataset distributed in IDX format in this repository's `experiments/MNIST/data` directory.
