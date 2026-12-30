@@ -1,22 +1,40 @@
-
+from collections.abc import Sequence
 from layers.layer import Layer_Dense
 from layers.ReLU import ReLU
 from layers.softmax import SoftMax
+from losses.categorical_cross_entropy import CategoricalCrossEntropyLoss
 import numpy as np
+import numpy.typing as npt
 import os
 
+#type for layers and activations used in inference
+type LayerInferenceSequenceObject = (
+    Layer_Dense |
+    ReLU |
+    SoftMax
+)
+
+#type for layers, activations and loss
+type LayerSequenceObject = (
+    LayerInferenceSequenceObject |
+    CategoricalCrossEntropyLoss
+)
+
 class Model():
-    def __init__(self):
-        self._sequence = [] #array to hold sequence of layers
-        self._layers = {} #dictionary to hold each layer with its position in the network
-        #dictionary to hold learnable parameters (weights and biases) 
+
+    def __init__(self) -> None:
+        self._sequence: list[LayerSequenceObject] = [] #array to hold sequence of layers
+        self._inference_sequence: list[LayerInferenceSequenceObject] = [] #array to hold inference-compatible layers
+        self._layers: dict[str, str] = {} #dictionary to hold each layer with its position in the network
+
+        #dictionary to hold learnable parameters (weights and biases)
         #with its position in the network
-        self._parameters = {} 
+        self._parameters: dict[str, npt.NDArray[np.float64]] = {}
 
     #function to find a unique pathname for the saved model
     @staticmethod
-    def _get_unique_path(path):
-        count = 1
+    def _get_unique_path(path: str) -> str:
+        count: int = 1
         base, extension = os.path.splitext(path) #split name and extension
 
         #keep on incrementing and adding numbers to the pathname until theres a unique name
@@ -27,85 +45,131 @@ class Model():
         return path
 
     #function to save the models parameters, layer types and parameters
-    def save(self, sequence, model_name="model"):
+    def save(
+        self,
+        sequence: Sequence[LayerSequenceObject],
+        model_name: str = "model",
+        overwrite: bool = False
+    ) -> None:
 
-        self._sequence = sequence
+        self._sequence = list(sequence)
+        self._inference_sequence = []
+        self._layers.clear()
+        self._parameters.clear()
 
         #iterate through number of layers
         for index, layer in enumerate(self._sequence):
+
             #save the parameters of the weights and biases
-            if hasattr(layer, "update"):#only layers with trainable parameters have an update function
+            if isinstance(layer, Layer_Dense):
                 self._parameters[f"weights{index}"] = layer.weights
                 self._parameters[f"biases{index}"] = layer.biases
+                self._inference_sequence.append(layer)
+
+            elif isinstance(layer, (ReLU, SoftMax)):
+                self._inference_sequence.append(layer)
 
             #save the name of the layer itself
             self._layers[f"layer{index}"] = type(layer).__name__
 
+        #normalize extension
+        model_name = model_name if model_name.endswith(".npz") else model_name + ".npz"
+
         #get a unique pathname for the model
-        model_name = self._get_unique_path(model_name + ".npz")
+        model_name = self._get_unique_path(model_name) if overwrite is False else model_name
 
         #create directory if it dosent exist
-        os.makedirs(os.path.dirname(model_name), exist_ok=True)
+        directory: str = os.path.dirname(model_name)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
 
         #save the parameters and the layer configurations
         np.savez(
             model_name,
             layers=np.array(list(self._layers.items())),
-            **self._parameters
+            **self._parameters  # type: ignore[arg-type]
         )
 
     #this function loads the model
-    def load(self, model):
+    def load(
+        self,
+        model: str #model path
+    ) -> None:
 
-        data = np.load(model)#load the model from path
+        sequence: list[LayerSequenceObject] = []
+        inference_sequence: list[LayerInferenceSequenceObject] = []
+        layer: LayerInferenceSequenceObject
 
-        self._layers = dict(data["layers"])#layer configuration
+        #load the model from path
+        with np.load(model) as data:
 
-        sequence = []#array to hold the layer objects in order
+            #layer configuration (convert numpy strings to python strings)
+            layers: dict[str, str] = {
+                str(key): str(value) for key, value in data["layers"]
+            }
 
-        for key, layer_name in self._layers.items():
-            
-            if layer_name == "Layer_Dense":
-                index = int(key.replace("layer", ""))#get the index from the dictionary key
+            for key, layer_name in layers.items():
 
-                #get the weights and biases of the particular layer by index
-                weights = data[f"weights{index}"]
-                biases = data[f"biases{index}"]
+                if layer_name == "Layer_Dense":
+                    index: int = int(key.replace("layer", "")) #get the index from the dictionary key
 
-                #initialize the layer object
-                layer = Layer_Dense(
-                    weights.shape[0],
-                    weights.shape[1]
-                )
+                    #get the weights and biases of the particular layer by index
+                    weights: npt.NDArray[np.float64] = data[f"weights{index}"]
+                    biases: npt.NDArray[np.float64] = data[f"biases{index}"]
 
-                #load the parameters into the object variables
-                layer.weights = weights
-                layer.biases = biases
+                    #initialize the layer object
+                    layer = Layer_Dense(
+                        weights.shape[0],
+                        weights.shape[1]
+                    )
 
-            #initialize relu objects for relu layers
-            elif layer_name == "ReLU":
-                layer = ReLU()
+                    #load the parameters into the object variables
+                    layer.weights = weights
+                    layer.biases = biases
 
-            #initialize softmax objects for softmax layers
-            elif layer_name == "SoftMax":
-                layer = SoftMax()
+                    sequence.append(layer)
+                    inference_sequence.append(layer)
 
-            #append the layer to the sequence array
-            sequence.append(layer)
+                #initialize relu objects for relu layers
+                elif layer_name == "ReLU":
+                    layer = ReLU()
+                    sequence.append(layer)
+                    inference_sequence.append(layer)
 
+                #initialize softmax objects for softmax layers
+                elif layer_name == "SoftMax":
+                    layer = SoftMax()
+                    sequence.append(layer)
+                    inference_sequence.append(layer)
+
+                #the loss object is not needed for inference
+                elif layer_name == "CategoricalCrossEntropyLoss":
+                    continue
+
+                else:
+                    raise ValueError(f"Unsupported layer type: {layer_name}")
+
+        self._layers = layers
         self._sequence = sequence
-
-        data.close()
+        self._inference_sequence = inference_sequence
 
     #this function runs inference with the loaded parameters
-    def predict(self, inputs):
+    def predict(
+        self,
+        inputs: npt.NDArray[np.float64]
+    ) -> npt.NDArray[np.float64]:
 
-        #iterate through the layer sequence
-        for index, layer in enumerate(self._sequence):
-            #pass input if its the first layer else pass the output of the previous layer
-            layer_input = inputs if index == 0 else self._sequence[index - 1].output
+        if not self._inference_sequence:
+            raise ValueError("The model has no inference layers.")
+
+        output: npt.NDArray[np.float64] = inputs
+
+        #iterate through the inference layer sequence
+        for layer in self._inference_sequence:
+
             #forward pass
-            layer.forward(layer_input)
-        #return the softmax outputs (output of the second to last layer)
-        return self._sequence[-2].output
+            layer.forward(output)
+            output = layer.output
 
+        #return the output of the final inference layer
+        return output
