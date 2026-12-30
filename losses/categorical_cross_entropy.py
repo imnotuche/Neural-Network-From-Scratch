@@ -14,7 +14,7 @@ class CategoricalCrossEntropyLoss:
         self, 
         y_pred: npt.NDArray[np.float64], 
         y_true: npt.NDArray[np.int_] | npt.NDArray[np.float64] #integer labels or one hot
-    ) -> float: #the loss is returned as a single float
+    ) -> np.float64: #the loss is returned as a single float
 
         #y_pred are the predictions, y_true is the array 
         #specifying the index of the correct prediction
@@ -47,7 +47,7 @@ class CategoricalCrossEntropyLoss:
         negative_log_likelihood: npt.NDArray[np.float64] = -np.log(correct_confidences)
 
         #calculate the mean of those individual losses in the list
-        data_loss: float = float(np.mean(negative_log_likelihood))
+        data_loss: np.float64 = np.float64(np.mean(negative_log_likelihood))
         return data_loss
 
     def backward(self) -> None:
